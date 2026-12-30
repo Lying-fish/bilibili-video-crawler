@@ -1,0 +1,30 @@
+# 本地配置，可能含 B 站 Cookie / SESSDATA，绝不能提交
+config.json
+config.json.tmp
+.config-*.tmp
+.env
+.env.*
+
+# 运行产物 / 本地环境
+downloads/
+*.part
+*.ytdl
+*.log
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+.python-version
+
+# 编辑器 / 系统文件
+.DS_Store
+.vscode/
+.idea/

@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#fb7299">
+  <title>B站视频爬虫 · 网页版</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23fb7299'/%3E%3Cpath d='M9 7.5v9l7-4.5z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="app">
+    <!-- ==================== 顶部标题栏 ==================== -->
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="6" width="18" height="14" rx="3"></rect>
+            <path d="m8 3 4 3 4-3"></path>
+            <path d="m10.5 11 4 2.5-4 2.5z" fill="currentColor" stroke="none"></path>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">B站视频爬虫</span>
+          <span class="brand-sub">搜索 · 详情 · 批量下载</span>
+        </span>
+      </div>
+
+      <nav class="nav" id="nav" aria-label="功能导航">
+        <button class="nav-btn is-active" type="button" data-view="search" aria-current="page">搜索</button>
+        <button class="nav-btn" type="button" data-view="up">UP主视频</button>
+        <button class="nav-btn" type="button" data-view="popular">热门</button>
+        <button class="nav-btn" type="button" data-view="ranking">排行榜</button>
+        <button class="nav-btn" type="button" data-view="single">单视频</button>
+      </nav>
+
+      <div class="header-actions">
+        <span class="server-status" id="server-status" title="本地服务连接状态">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="server-status-text">连接中…</span>
+        </span>
+        <button class="btn btn-ghost btn-sm" id="btn-settings" type="button">设置</button>
+      </div>
+    </header>
+
+    <!-- ==================== 主布局 ==================== -->
+    <div class="layout">
+      <main class="content">
+        <!-- ---------- 搜索 ---------- -->
+        <section class="card view-panel is-active" data-view-panel="search">
+          <form class="filter-form" id="search-form" autocomplete="off">
+            <div class="field grow">
+              <label for="search-keyword">关键词</label>
+              <input id="search-keyword" type="search" placeholder="例如：python 教程 / 纪录片 / 鬼畜（回车即搜索）">
+            </div>
+            <div class="field field-narrow">
+              <label for="search-pages">页数</label>
+              <select id="search-pages"></select>
+            </div>
+            <div class="field field-narrow">
+              <label for="search-order">排序</label>
+              <select id="search-order"></select>
+            </div>
+            <button class="btn btn-primary" type="submit" id="search-submit">搜索</button>
+          </form>
+        </section>
+
+        <!-- ---------- UP 主视频 ---------- -->
+        <section class="card view-panel" data-view-panel="up" hidden>
+          <form class="filter-form" id="up-form" autocomplete="off">
+            <div class="field grow">
+              <label for="up-input">UP 主空间链接 / UID / 视频链接</label>
+              <input id="up-input" type="text" placeholder="https://space.bilibili.com/546195 或 546195">
+            </div>
+            <div class="field field-narrow">
+              <label for="up-pages">页数</label>
+              <select id="up-pages"></select>
+            </div>
+            <button class="btn btn-primary" type="submit" id="up-submit">获取视频</button>
+          </form>
+        </section>
+
+        <!-- ---------- 热门 ---------- -->
+        <section class="card view-panel" data-view-panel="popular" hidden>
+          <form class="filter-form" id="popular-form" autocomplete="off">
+            <div class="field field-narrow">
+              <label for="popular-pages">页数</label>
+              <select id="popular-pages"></select>
+            </div>
+            <button class="btn btn-primary" type="submit" id="popular-submit">加载热门视频</button>
+            <p class="form-tip">拉取 B 站「热门」榜单视频列表。</p>
+          </form>
+        </section>
+
+        <!-- ---------- 排行榜 ---------- -->
+        <section class="card view-panel" data-view-panel="ranking" hidden>
+          <form class="filter-form" id="ranking-form" autocomplete="off">
+            <div class="field field-narrow">
+              <label for="rank-rid">分区</label>
+              <select id="rank-rid"></select>
+            </div>
+            <button class="btn btn-primary" type="submit" id="ranking-submit">加载排行榜</button>
+            <p class="form-tip">拉取 B 站排行榜（全站 / 分区）。</p>
+          </form>
+        </section>
+
+        <!-- ---------- 单视频 ---------- -->
+        <section class="card view-panel" data-view-panel="single" hidden>
+          <form class="filter-form" id="single-form" autocomplete="off">
+            <div class="field grow">
+              <label for="single-input">视频链接 / BV 号</label>
+              <input id="single-input" type="text" placeholder="https://www.bilibili.com/video/BV1xx411c7mD 或 BV1xx411c7mD">
+            </div>
+            <button class="btn btn-primary" type="submit" id="single-submit">获取信息</button>
+          </form>
+        </section>
+
+        <!-- ---------- 下载选项 ---------- -->
+        <section class="card options-card" aria-label="下载选项">
+          <div class="options-row">
+            <div class="field field-narrow">
+              <label for="opt-resolution">画质</label>
+              <select id="opt-resolution"></select>
+            </div>
+            <div class="field">
+              <label>音轨</label>
+              <label class="check-field inline" for="opt-dolby">
+                <input type="checkbox" id="opt-dolby">
+                <span>杜比全景声</span>
+                <span class="field-hint" id="dolby-note"></span>
+              </label>
+              <p class="field-hint dolby-login-hint" id="dolby-login-hint" hidden></p>
+            </div>
+            <div class="field grow">
+              <label for="opt-dir">下载目录</label>
+              <div class="input-row">
+                <input id="opt-dir" type="text" placeholder="留空则使用设置中的下载目录" spellcheck="false">
+                <button class="btn btn-ghost btn-sm" id="btn-restore-dir" type="button">恢复默认</button>
+              </div>
+            </div>
+            <button class="btn btn-ghost" id="btn-open-settings" type="button">设置</button>
+          </div>
+          <p class="hint" id="download-hint" hidden></p>
+        </section>
+
+        <!-- ---------- 结果表格 ---------- -->
+        <section class="card results-card" aria-label="视频列表">
+          <div class="results-head">
+            <div class="results-heading">
+              <h2 id="results-title">搜索结果</h2>
+              <p class="muted small" id="results-meta">输入关键词开始搜索</p>
+            </div>
+            <div class="results-tools">
+              <span class="selection-count" id="selection-count">已选 0 项</span>
+              <button class="btn btn-primary btn-sm" id="btn-download-selected" type="button" disabled>下载选中</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <div class="loading-overlay" id="results-loading" hidden>
+              <span class="spinner" aria-hidden="true"></span>
+              <span id="results-loading-text">加载中…</span>
+            </div>
+            <table class="video-table" id="video-table" hidden>
+              <thead>
+                <tr>
+                  <th class="col-check"><input type="checkbox" id="select-all" aria-label="全选当前列表"></th>
+                  <th class="col-cover">封面</th>
+                  <th class="col-title">标题</th>
+                  <th class="col-owner">UP主</th>
+                  <th class="col-duration">时长</th>
+                  <th class="col-views">播放量</th>
+                  <th class="col-pubdate">发布时间</th>
+                  <th class="col-actions">操作</th>
+                </tr>
+              </thead>
+              <tbody id="results-body"></tbody>
+            </table>
+            <div class="state-box" id="results-state">
+              <svg class="state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle>
+                <path d="m20 20-3.2-3.2"></path>
+                <path d="M8 11h6"></path>
+              </svg>
+              <p id="results-state-text">输入关键词后按回车开始搜索</p>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- ==================== 下载队列 ==================== -->
+      <aside class="queue-panel" id="queue-panel" aria-label="下载队列">
+        <div class="queue-head">
+          <div class="queue-title-wrap">
+            <h2 class="queue-title">下载队列</h2>
+            <span class="count-pill" id="queue-total">0</span>
+          </div>
+          <div class="queue-head-actions">
+            <button class="btn btn-ghost btn-xs" id="btn-export" type="button" title="导出已下载成功的清单">导出</button>
+            <button class="btn btn-ghost btn-xs" id="btn-clear-done" type="button" disabled>清空已完成</button>
+            <button class="btn btn-ghost btn-xs queue-toggle" id="btn-queue-toggle" type="button" aria-expanded="true">收起</button>
+          </div>
+        </div>
+        <div class="queue-summary" id="queue-summary"></div>
+        <div class="queue-body">
+          <div class="queue-list" id="queue-list"></div>
+          <div class="state-box queue-empty" id="queue-empty">
+            <svg class="state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v11"></path>
+              <path d="m7.5 10 4.5 4.5L16.5 10"></path>
+              <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path>
+            </svg>
+            <p>暂无下载任务</p>
+            <p class="muted small">在列表中勾选视频后点击「下载选中」</p>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ==================== 详情弹窗 ==================== -->
+  <div class="modal" id="detail-modal" aria-hidden="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog modal-lg" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title">
+      <header class="modal-head">
+        <div class="modal-head-main">
+          <h2 id="detail-modal-title">视频详情</h2>
+          <span class="badge" id="detail-bv-badge">--</span>
+        </div>
+        <button class="icon-btn" type="button" data-close aria-label="关闭详情">×</button>
+      </header>
+      <div class="modal-body">
+        <div class="detail-hero">
+          <div class="detail-cover" id="detail-cover"></div>
+          <div class="detail-head">
+            <h3 class="detail-title" id="detail-video-title">--</h3>
+            <div class="detail-meta">
+              <span id="detail-owner">--</span>
+              <span id="detail-pubdate">--</span>
+              <span id="detail-duration">--</span>
+            </div>
+            <div class="detail-stats" id="detail-stats"></div>
+            <div class="detail-actions">
+              <code class="bvid" id="detail-bvid">--</code>
+              <button class="btn btn-sm btn-ghost" id="btn-copy-bvid" type="button">复制 BV 号</button>
+              <a class="btn btn-sm btn-ghost" id="detail-link" href="#" target="_blank" rel="noopener noreferrer" hidden>在 B 站打开</a>
+              <button class="btn btn-sm btn-primary" id="btn-detail-download" type="button">下载此视频</button>
+            </div>
+          </div>
+        </div>
+
+        <section class="detail-section">
+          <h4>简介</h4>
+          <p class="desc-text" id="detail-desc">--</p>
+        </section>
+
+        <section class="detail-section">
+          <div class="section-head">
+            <h4>音频格式</h4>
+            <span class="muted small" id="audio-status"></span>
+            <button class="btn btn-ghost btn-xs" id="btn-audio-retry" type="button" hidden>重新检测</button>
+          </div>
+          <div id="audio-body" class="audio-body"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 设置弹窗 ==================== -->
+  <div class="modal" id="settings-modal" aria-hidden="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+      <header class="modal-head">
+        <h2 id="settings-modal-title">设置</h2>
+        <button class="icon-btn" type="button" data-close aria-label="关闭设置">×</button>
+      </header>
+      <form id="settings-form" autocomplete="off">
+        <div class="modal-body settings-body">
+          <!-- B站账号（扫码登录） -->
+          <section class="auth-section" aria-label="B站账号">
+            <div class="auth-head">
+              <h3 class="auth-title">B站账号</h3>
+              <span class="auth-badge is-off" id="auth-badge">未登录</span>
+            </div>
+            <div class="auth-status">
+              <span class="auth-dot" id="auth-dot" aria-hidden="true"></span>
+              <div class="auth-info">
+                <strong id="auth-status-text">未登录</strong>
+                <span class="muted small" id="auth-status-hint">扫码登录后可提升搜索与下载成功率</span>
+              </div>
+            </div>
+            <div class="auth-actions">
+              <button class="btn btn-primary btn-sm" id="btn-login-qr" type="button">扫码登录</button>
+              <button class="btn btn-ghost btn-sm" id="btn-logout" type="button" disabled>退出登录</button>
+              <span class="field-hint">推荐扫码登录，自动获取 Cookie</span>
+            </div>
+          </section>
+
+          <div class="field">
+            <label for="settings-dir">下载目录</label>
+            <div class="input-row">
+              <input id="settings-dir" type="text" placeholder="例如：~/Downloads/视频爬虫" spellcheck="false">
+              <button class="btn btn-ghost btn-sm" id="btn-settings-restore-dir" type="button">恢复默认</button>
+            </div>
+            <p class="field-hint" id="settings-dir-hint"></p>
+          </div>
+
+          <details class="advanced-auth" id="advanced-auth">
+            <summary>手动配置 Cookie / SESSDATA（高级）</summary>
+            <p class="field-hint advanced-hint">推荐使用上方「扫码登录」自动获取 Cookie；仅在前者不可用时手动填写。</p>
+            <div class="field">
+              <label for="settings-cookie">Cookie</label>
+              <textarea id="settings-cookie" rows="3" placeholder="SESSDATA=xxx; bili_jct=xxx; ..." spellcheck="false"></textarea>
+            </div>
+            <div class="field">
+              <label for="settings-sessdata">SESSDATA</label>
+              <input id="settings-sessdata" type="text" placeholder="仅填写 SESSDATA 的值即可" spellcheck="false">
+            </div>
+          </details>
+
+          <div class="settings-grid">
+            <div class="field">
+              <label for="settings-concurrency">并发下载数</label>
+              <select id="settings-concurrency"></select>
+            </div>
+            <div class="field">
+              <label for="settings-resolution">默认分辨率</label>
+              <select id="settings-resolution"></select>
+            </div>
+          </div>
+
+          <label class="check-field" for="settings-dolby">
+            <input type="checkbox" id="settings-dolby">
+            <span>杜比全景声</span>
+            <span class="field-hint" id="settings-dolby-hint"></span>
+          </label>
+
+          <div class="settings-status">
+            <span>ffmpeg：<strong id="settings-ffmpeg">--</strong></span>
+            <span>下载目录：<strong id="settings-dir-state">--</strong></span>
+            <span>服务：<strong id="settings-version">--</strong></span>
+          </div>
+        </div>
+        <footer class="modal-foot">
+          <button class="btn btn-ghost" type="button" data-close>取消</button>
+          <button class="btn btn-primary" type="submit" id="btn-save-settings">保存设置</button>
+        </footer>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 扫码登录弹窗 ==================== -->
+  <div class="modal" id="login-modal" aria-hidden="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog modal-login" role="dialog" aria-modal="true" aria-labelledby="login-modal-title">
+      <header class="modal-head">
+        <h2 id="login-modal-title">B站扫码登录</h2>
+        <button class="icon-btn" type="button" data-close aria-label="关闭登录弹窗">×</button>
+      </header>
+      <div class="modal-body login-body">
+        <div class="login-qr-wrap" id="login-qr-wrap">
+          <img class="login-qr" id="login-qr" alt="B站登录二维码，请使用 B 站手机 App 扫描" hidden>
+          <div class="login-qr-placeholder" id="login-qr-placeholder">
+            <span class="spinner" id="login-qr-spinner" aria-hidden="true"></span>
+            <span id="login-qr-placeholder-text">二维码生成中…</span>
+          </div>
+          <div class="login-qr-expired" id="login-qr-expired" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 7.5v5l3 1.8"></path>
+            </svg>
+            <span>二维码已过期</span>
+          </div>
+        </div>
+        <p class="login-status is-waiting" id="login-status-text">正在生成二维码…</p>
+        <p class="login-hint muted small" id="login-hint"></p>
+        <div class="login-actions">
+          <button class="btn btn-primary btn-sm" id="btn-login-refresh" type="button">刷新二维码</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-close>取消</button>
+        </div>
+        <p class="field-hint login-tip">请在手机 B 站 App 中扫码并在手机端确认；登录成功后 Cookie 会自动保存到本地配置。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <noscript>
+    <div class="noscript">请启用 JavaScript 后使用本页面。</div>
+  </noscript>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

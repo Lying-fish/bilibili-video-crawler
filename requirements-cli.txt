@@ -1,0 +1,4 @@
+# 仅 CLI 的 bilibili-api 备用下载方案需要（网页版不需要）
+-r requirements.txt
+bilibili-api-python>=17.0
+aiohttp>=3.8
